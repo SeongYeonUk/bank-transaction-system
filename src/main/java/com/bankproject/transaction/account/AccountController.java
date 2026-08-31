@@ -26,4 +26,20 @@ public class AccountController {
     ) {
         return accountService.getAccount(accountNumber);
     }
+
+    @PostMapping("/{accountNumber}/deposit")
+    public AccountResponse deposit(
+            @PathVariable String accountNumber,
+            @Valid @RequestBody AmountRequest request
+    ) {
+        return accountService.deposit(accountNumber, request);
+    }
+
+    @PostMapping("/{accountNumber}/withdraw")
+    public AccountResponse withdraw(
+            @PathVariable String accountNumber,
+            @Valid @RequestBody AmountRequest request
+    ) {
+        return accountService.withdraw(accountNumber, request);
+    }
 }

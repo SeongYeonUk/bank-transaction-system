@@ -38,4 +38,38 @@ public class AccountService {
 
         return AccountResponse.from(account);
     }
+
+    @Transactional
+    public AccountResponse deposit(
+            String accountNumber,
+            AmountRequest request
+    ) {
+
+        Account account = accountRepository
+                .findByAccountNumber(accountNumber)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("존재하지 않는 계좌입니다.")
+                );
+
+        account.deposit(request.amount());
+
+        return AccountResponse.from(account);
+    }
+
+    @Transactional
+    public AccountResponse withdraw(
+            String accountNumber,
+            AmountRequest request
+    ) {
+
+        Account account = accountRepository
+                .findByAccountNumber(accountNumber)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("존재하지 않는 계좌입니다.")
+                );
+
+        account.withdraw(request.amount());
+
+        return AccountResponse.from(account);
+    }
 }

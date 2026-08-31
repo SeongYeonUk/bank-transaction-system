@@ -53,4 +53,25 @@ public class Account {
         this.balance = BigDecimal.ZERO;
         this.createdAt = LocalDateTime.now();
     }
+    public void deposit(BigDecimal amount) {
+        validateAmount(amount);
+
+        this.balance = this.balance.add(amount);
+    }
+
+    public void withdraw(BigDecimal amount) {
+        validateAmount(amount);
+
+        if (this.balance.compareTo(amount) < 0) {
+            throw new IllegalArgumentException("잔액이 부족합니다.");
+        }
+
+        this.balance = this.balance.subtract(amount);
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("거래 금액은 0보다 커야 합니다.");
+        }
+    }
 }
