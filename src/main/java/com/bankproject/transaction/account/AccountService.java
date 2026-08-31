@@ -3,12 +3,20 @@ package com.bankproject.transaction.account;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bankproject.transaction.transaction.BankTransaction;
+import com.bankproject.transaction.transaction.BankTransactionRepository;
+import com.bankproject.transaction.transaction.TransactionStatus;
+import com.bankproject.transaction.transaction.TransactionType;
+import com.bankproject.transaction.transaction.TransactionResponse;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    private final BankTransactionRepository bankTransactionRepository;
 
     @Transactional
     public AccountResponse createAccount(AccountCreateRequest request) {
@@ -53,6 +61,16 @@ public class AccountService {
 
         account.deposit(request.amount());
 
+        BankTransaction transaction = new BankTransaction(
+                TransactionType.DEPOSIT,
+                null,
+                accountNumber,
+                request.amount(),
+                TransactionStatus.SUCCESS
+        );
+
+        bankTransactionRepository.save(transaction);
+
         return AccountResponse.from(account);
     }
 
@@ -70,6 +88,33 @@ public class AccountService {
 
         account.withdraw(request.amount());
 
+        BankTransaction transaction = new BankTransaction(
+                TransactionType.WITHDRAWAL,
+                accountNumber,
+                null,
+                request.amount(),
+                TransactionStatus.SUCCESS
+        );
+
+        bankTransactionRepository.save(transaction);
+
         return AccountResponse.from(account);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> getTransactions(String accountNumber) {
+
+        if (!accountRepository.existsByAccountNumber(accountNumber)) {
+            throw new IllegalArgumentException("존재하지 않는 계좌입니다.");
+        }
+
+        return bankTransactionRepository
+                .findByFromAccountNumberOrToAccountNumberOrderByCreatedAtDesc(
+                        accountNumber,
+                        accountNumber
+                )
+                .stream()
+                .map(TransactionResponse::from)
+                .toList();
     }
 }

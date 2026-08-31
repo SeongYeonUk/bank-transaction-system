@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import com.bankproject.transaction.transaction.TransactionResponse;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -41,5 +44,12 @@ public class AccountController {
             @Valid @RequestBody AmountRequest request
     ) {
         return accountService.withdraw(accountNumber, request);
+    }
+
+    @GetMapping("/{accountNumber}/transactions")
+    public List<TransactionResponse> getTransactions(
+            @PathVariable String accountNumber
+    ) {
+        return accountService.getTransactions(accountNumber);
     }
 }
