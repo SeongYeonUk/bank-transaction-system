@@ -117,4 +117,55 @@ public class AccountService {
                 .map(TransactionResponse::from)
                 .toList();
     }
+
+    @Transactional
+    public AccountResponse withdrawWithDelay(
+            String accountNumber,
+            AmountRequest request
+    ) {
+
+        Account account = accountRepository
+                .findByAccountNumber(accountNumber)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("존재하지 않는 계좌입니다.")
+                );
+
+        // 동시성 문제를 재현하기 위한 테스트용 지연
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("동시성 테스트 중 오류가 발생했습니다.");
+        }
+
+        account.withdraw(request.amount());
+
+        return AccountResponse.from(account);
+    }
+
+    @Transactional
+    public AccountResponse withdrawWithDelayAndLock(
+            String accountNumber,
+            AmountRequest request
+    ) {
+
+        Account account = accountRepository
+                .findByAccountNumberWithLock(accountNumber)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("존재하지 않는 계좌입니다.")
+                );
+
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(
+                    "동시성 테스트 중 오류가 발생했습니다."
+            );
+        }
+
+        account.withdraw(request.amount());
+
+        return AccountResponse.from(account);
+    }
 }
