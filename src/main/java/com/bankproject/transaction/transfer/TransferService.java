@@ -20,10 +20,46 @@ public class TransferService {
     private final BankTransactionRepository bankTransactionRepository;
 
     @Transactional
-    public TransferResponse transfer(TransferRequest request) {
+    public TransferResponse transfer(
+            TransferRequest request,
+            String idempotencyKey
+    ) {
+
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Idempotency-Key는 필수입니다."
+            );
+        }
+
+        if (idempotencyKey.length() > 64) {
+            throw new IllegalArgumentException(
+                    "Idempotency-Key는 64자를 초과할 수 없습니다."
+            );
+        }
+
+        // 이미 처리한 요청인지 먼저 확인
+        BankTransaction existingTransaction =
+                bankTransactionRepository
+                        .findByIdempotencyKey(idempotencyKey)
+                        .orElse(null);
+
+        if (existingTransaction != null) {
+
+            return new TransferResponse(
+                    existingTransaction.getId(),
+                    existingTransaction.getFromAccountNumber(),
+                    existingTransaction.getToAccountNumber(),
+                    existingTransaction.getAmount(),
+                    existingTransaction.getFromBalanceAfter(),
+                    existingTransaction.getToBalanceAfter(),
+                    existingTransaction.getCreatedAt(),
+                    true
+            );
+        }
 
         if (request.fromAccountNumber()
                 .equals(request.toAccountNumber())) {
+
             throw new IllegalArgumentException(
                     "출금 계좌와 입금 계좌는 같을 수 없습니다."
             );
@@ -54,18 +90,24 @@ public class TransferService {
                 request.fromAccountNumber(),
                 request.toAccountNumber(),
                 request.amount(),
-                TransactionStatus.SUCCESS
+                TransactionStatus.SUCCESS,
+                idempotencyKey,
+                fromAccount.getBalance(),
+                toAccount.getBalance()
         );
 
-        bankTransactionRepository.save(transaction);
+        BankTransaction savedTransaction =
+                bankTransactionRepository.save(transaction);
 
         return new TransferResponse(
+                savedTransaction.getId(),
                 fromAccount.getAccountNumber(),
                 toAccount.getAccountNumber(),
                 request.amount(),
                 fromAccount.getBalance(),
                 toAccount.getBalance(),
-                LocalDateTime.now()
+                savedTransaction.getCreatedAt(),
+                false
         );
     }
 

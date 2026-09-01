@@ -59,4 +59,34 @@ public class BankTransaction {
             createdAt = LocalDateTime.now();
         }
     }
+
+    @Column(name = "idempotency_key", unique = true, length = 64)
+    private String idempotencyKey;
+
+    @Column(name = "from_balance_after", precision = 19, scale = 2)
+    private BigDecimal fromBalanceAfter;
+
+    @Column(name = "to_balance_after", precision = 19, scale = 2)
+    private BigDecimal toBalanceAfter;
+
+    public BankTransaction(
+            TransactionType type,
+            String fromAccountNumber,
+            String toAccountNumber,
+            BigDecimal amount,
+            TransactionStatus status,
+            String idempotencyKey,
+            BigDecimal fromBalanceAfter,
+            BigDecimal toBalanceAfter
+    ) {
+        this.type = type;
+        this.fromAccountNumber = fromAccountNumber;
+        this.toAccountNumber = toAccountNumber;
+        this.amount = amount;
+        this.status = status;
+        this.idempotencyKey = idempotencyKey;
+        this.fromBalanceAfter = fromBalanceAfter;
+        this.toBalanceAfter = toBalanceAfter;
+        this.createdAt = LocalDateTime.now();
+    }
 }

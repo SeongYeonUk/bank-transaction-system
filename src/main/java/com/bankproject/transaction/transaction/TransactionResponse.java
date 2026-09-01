@@ -3,6 +3,8 @@ package com.bankproject.transaction.transaction;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import java.util.Optional;
+
 public record TransactionResponse(
         Long id,
         TransactionType type,
