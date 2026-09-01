@@ -68,4 +68,28 @@ public class TransferService {
                 LocalDateTime.now()
         );
     }
+
+    @Transactional
+    public void transferWithForcedError(TransferRequest request) {
+
+        Account fromAccount = accountRepository
+                .findByAccountNumber(request.fromAccountNumber())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("출금 계좌가 존재하지 않습니다.")
+                );
+
+        Account toAccount = accountRepository
+                .findByAccountNumber(request.toAccountNumber())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("입금 계좌가 존재하지 않습니다.")
+                );
+
+        fromAccount.withdraw(request.amount());
+
+        toAccount.deposit(request.amount());
+
+        throw new RuntimeException(
+                "Rollback 테스트를 위한 강제 오류입니다."
+        );
+    }
 }

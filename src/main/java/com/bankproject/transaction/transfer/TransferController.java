@@ -17,4 +17,11 @@ public class TransferController {
     ) {
         return transferService.transfer(request);
     }
+
+    @PostMapping("/test-rollback")
+    public void testRollback(
+            @Valid @RequestBody TransferRequest request
+    ) {
+        transferService.transferWithForcedError(request);
+    }
 }
