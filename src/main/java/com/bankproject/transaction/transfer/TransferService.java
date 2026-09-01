@@ -88,8 +88,12 @@ public class TransferService {
 
         toAccount.deposit(request.amount());
 
+        // 변경된 계좌 잔액을 DB에 즉시 반영하도록 SQL 실행
+        accountRepository.flush();
+
+        // SQL 실행 후 강제 오류 발생
         throw new RuntimeException(
-                "Rollback 테스트를 위한 강제 오류입니다."
+                "Flush 이후 Rollback 테스트를 위한 강제 오류입니다."
         );
     }
 }
