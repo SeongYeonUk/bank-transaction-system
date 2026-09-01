@@ -52,26 +52,4 @@ public class AccountController {
     ) {
         return accountService.getTransactions(accountNumber);
     }
-
-    @PostMapping("/{accountNumber}/withdraw-concurrent-test")
-    public AccountResponse withdrawConcurrentTest(
-            @PathVariable String accountNumber,
-            @Valid @RequestBody AmountRequest request
-    ) {
-        return accountService.withdrawWithDelay(
-                accountNumber,
-                request
-        );
-    }
-
-    @PostMapping("/{accountNumber}/withdraw-concurrent-lock-test")
-    public AccountResponse withdrawConcurrentLockTest(
-            @PathVariable String accountNumber,
-            @Valid @RequestBody AmountRequest request
-    ) {
-        return accountService.withdrawWithDelayAndLock(
-                accountNumber,
-                request
-        );
-    }
 }

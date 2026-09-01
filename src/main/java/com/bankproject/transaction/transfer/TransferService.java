@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -65,21 +64,13 @@ public class TransferService {
             );
         }
 
-        Account fromAccount = accountRepository
-                .findByAccountNumber(request.fromAccountNumber())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "출금 계좌가 존재하지 않습니다."
-                        )
-                );
+        Account[] accounts = lockAccounts(
+                request.fromAccountNumber(),
+                request.toAccountNumber()
+        );
 
-        Account toAccount = accountRepository
-                .findByAccountNumber(request.toAccountNumber())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "입금 계좌가 존재하지 않습니다."
-                        )
-                );
+        Account fromAccount = accounts[0];
+        Account toAccount = accounts[1];
 
         fromAccount.withdraw(request.amount());
 
@@ -111,31 +102,53 @@ public class TransferService {
         );
     }
 
-    @Transactional
-    public void transferWithForcedError(TransferRequest request) {
+    private Account[] lockAccounts(
+            String fromAccountNumber,
+            String toAccountNumber
+    ) {
 
-        Account fromAccount = accountRepository
-                .findByAccountNumber(request.fromAccountNumber())
+        String firstNumber;
+        String secondNumber;
+
+        if (fromAccountNumber.compareTo(toAccountNumber) < 0) {
+            firstNumber = fromAccountNumber;
+            secondNumber = toAccountNumber;
+        } else {
+            firstNumber = toAccountNumber;
+            secondNumber = fromAccountNumber;
+        }
+
+        Account firstAccount = accountRepository
+                .findByAccountNumberWithLock(firstNumber)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("출금 계좌가 존재하지 않습니다.")
+                        new IllegalArgumentException(
+                                "계좌가 존재하지 않습니다."
+                        )
                 );
 
-        Account toAccount = accountRepository
-                .findByAccountNumber(request.toAccountNumber())
+        Account secondAccount = accountRepository
+                .findByAccountNumberWithLock(secondNumber)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("입금 계좌가 존재하지 않습니다.")
+                        new IllegalArgumentException(
+                                "계좌가 존재하지 않습니다."
+                        )
                 );
 
-        fromAccount.withdraw(request.amount());
+        Account fromAccount =
+                firstAccount.getAccountNumber()
+                        .equals(fromAccountNumber)
+                        ? firstAccount
+                        : secondAccount;
 
-        toAccount.deposit(request.amount());
+        Account toAccount =
+                firstAccount.getAccountNumber()
+                        .equals(toAccountNumber)
+                        ? firstAccount
+                        : secondAccount;
 
-        // 변경된 계좌 잔액을 DB에 즉시 반영하도록 SQL 실행
-        accountRepository.flush();
-
-        // SQL 실행 후 강제 오류 발생
-        throw new RuntimeException(
-                "Flush 이후 Rollback 테스트를 위한 강제 오류입니다."
-        );
+        return new Account[]{
+                fromAccount,
+                toAccount
+        };
     }
 }

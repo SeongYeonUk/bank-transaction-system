@@ -21,11 +21,4 @@ public class TransferController {
                 idempotencyKey
         );
     }
-
-    @PostMapping("/test-rollback")
-    public void testRollback(
-            @Valid @RequestBody TransferRequest request
-    ) {
-        transferService.transferWithForcedError(request);
-    }
 }

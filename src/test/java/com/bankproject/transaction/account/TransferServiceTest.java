@@ -58,11 +58,11 @@ class TransferServiceTest {
                 .thenReturn(Optional.empty());
 
         when(accountRepository
-                .findByAccountNumber("1000000001"))
+                .findByAccountNumberWithLock("1000000001"))
                 .thenReturn(Optional.of(fromAccount));
 
         when(accountRepository
-                .findByAccountNumber("1000000003"))
+                .findByAccountNumberWithLock("1000000003"))
                 .thenReturn(Optional.of(toAccount));
 
         when(bankTransactionRepository.save(any(BankTransaction.class)))
@@ -118,11 +118,11 @@ class TransferServiceTest {
                 .thenReturn(Optional.empty());
 
         when(accountRepository
-                .findByAccountNumber("1000000001"))
+                .findByAccountNumberWithLock("1000000001"))
                 .thenReturn(Optional.of(fromAccount));
 
         when(accountRepository
-                .findByAccountNumber("1000000003"))
+                .findByAccountNumberWithLock("1000000003"))
                 .thenReturn(Optional.of(toAccount));
 
         TransferRequest request =

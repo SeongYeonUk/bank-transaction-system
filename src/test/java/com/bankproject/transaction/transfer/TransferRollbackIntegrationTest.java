@@ -13,6 +13,15 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.bankproject.transaction.transaction.BankTransaction;
+import com.bankproject.transaction.transaction.BankTransactionRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 @SpringBootTest
 @ActiveProfiles("test")
 class TransferRollbackIntegrationTest {
@@ -44,8 +53,25 @@ class TransferRollbackIntegrationTest {
     }
 
     @Test
-    @DisplayName("DB flush 후 예외가 발생해도 계좌이체 전체가 롤백된다")
+    @DisplayName("거래내역 저장 중 예외가 발생하면 계좌이체 전체가 롤백된다")
     void rollbackAfterFlush() {
+
+        when(bankTransactionRepository
+                .findByIdempotencyKey("rollback-test-001"))
+                .thenReturn(Optional.empty());
+
+        when(bankTransactionRepository
+                .save(any(BankTransaction.class)))
+                .thenAnswer(invocation -> {
+
+                    // 계좌 UPDATE SQL을 DB에 먼저 반영
+                    accountRepository.flush();
+
+                    // 이후 강제 장애 발생
+                    throw new RuntimeException(
+                            "강제 거래 저장 실패"
+                    );
+                });
 
         TransferRequest request =
                 new TransferRequest(
@@ -56,8 +82,10 @@ class TransferRollbackIntegrationTest {
 
         assertThrows(
                 RuntimeException.class,
-                () -> transferService
-                        .transferWithForcedError(request)
+                () -> transferService.transfer(
+                        request,
+                        "rollback-test-001"
+                )
         );
 
         Account fromAccount =
@@ -82,4 +110,7 @@ class TransferRollbackIntegrationTest {
                         .compareTo(toAccount.getBalance())
         );
     }
+
+    @MockitoBean
+    private BankTransactionRepository bankTransactionRepository;
 }
